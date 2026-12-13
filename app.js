@@ -24,12 +24,31 @@
     const seq = ++requestSeq;
     lastPlan = C.generateItinerary(input);
     const plan = lastPlan;
-    render(plan, null);
+    let weather = null;
+    let guidesState = { status: 'loading', guides: [] };
+    render(plan, weather, guidesState);
+    fetchGuides(plan.input.city, plan.input.anchors[0]).then(gs => {
+      guidesState = gs;
+      if (seq === requestSeq && lastPlan === plan) render(plan, weather, guidesState);
+    });
     if (tier !== 'sketch') {
-      const weather = await fetchWeather(plan.input.city, plan.input.startDate, plan.input.days).catch(() => null);
-      if (seq === requestSeq && lastPlan === plan) render(plan, weather);
+      weather = await fetchWeather(plan.input.city, plan.input.startDate, plan.input.days).catch(() => null);
+      if (seq === requestSeq && lastPlan === plan) render(plan, weather, guidesState);
     }
   });
+
+  async function fetchGuides(city, anchor) {
+    try {
+      const r = await fetch('/api/guides?city=' + encodeURIComponent(city) +
+        '&anchor=' + encodeURIComponent(anchor || ''));
+      if (!r.ok) return { status: 'error', guides: [] };
+      const data = await r.json();
+      const guides = Array.isArray(data.guides) ? data.guides : [];
+      return { status: guides.length ? 'ok' : 'empty', guides };
+    } catch {
+      return { status: 'error', guides: [] };
+    }
+  }
 
   async function fetchWeather(city, startDate, days) {
     const geo = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' +
@@ -56,7 +75,7 @@
 
   function money(n) { return '$' + Math.round(n); }
 
-  function render(plan, weather) {
+  function render(plan, weather, guidesState) {
     const esc = C.escapeHtml;
     let html = '<section class="card"><h2>' + esc(plan.input.city) + ' · ' + plan.input.days +
       ' day(s) · ' + esc(plan.input.tier) + '</h2>';
@@ -68,7 +87,23 @@
           const u = C.safeUrl(g.url);
           return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(g.name) + '</a>' : '';
         }).filter(Boolean).join(' · ') +
-        '<br><span class="src">真实游记在社交平台，点开看最新攻略；本站行程只用精选真实景点+官方来源。</span></div>';
+        '<br><span class="src">下方条目来自 Wikivoyage 旅行指南实时搜索（中文优先）；真实游记点上方小红书/马蜂窝/携程入口看。本站行程只用精选真实景点+官方来源。</span>';
+      if (!guidesState || guidesState.status === 'loading') {
+        html += '<p class="src">正在 Wikivoyage 搜旅行指南…</p>';
+      } else if (guidesState.status === 'ok') {
+        html += '<ul>' + guidesState.guides.map(g => {
+          const u = C.safeUrl(g.url);
+          if (!u) return '';
+          return '<li><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(g.title) + '</a>' +
+            (g.source ? ' <span class="src">' + esc(g.source) + '</span>' : '') +
+            (g.snippet ? '<br><span class="src">' + esc(g.snippet) + '</span>' : '') + '</li>';
+        }).filter(Boolean).join('') + '</ul>';
+      } else if (guidesState.status === 'empty') {
+        html += '<p class="src">Wikivoyage 没搜到相关指南，先点上方小红书/马蜂窝/携程入口看真实游记。</p>';
+      } else {
+        html += '<p class="src">Wikivoyage 搜索暂时失败，先点上方小红书/马蜂窝/携程入口看真实游记。</p>';
+      }
+      html += '</div>';
     }
     if (plan.input.constraints) html += '<p>Constraints noted: ' + esc(plan.input.constraints) + '</p>';
 
@@ -159,5 +194,9 @@
   // Render demo preset immediately (Sketch) so first screen is useful.
   lastPlan = C.generateItinerary({ city: 'Tokyo', anchors: 'Tokyo Tower', budget: 1000, days: 3,
     preferences: 'food lover', pace: 'relaxed', tier: 'sketch' });
-  render(lastPlan, null);
+  const demoPlan = lastPlan;
+  render(demoPlan, null, { status: 'loading', guides: [] });
+  fetchGuides('Tokyo', 'Tokyo Tower').then(gs => {
+    if (lastPlan === demoPlan) render(demoPlan, null, gs);
+  });
 })();
