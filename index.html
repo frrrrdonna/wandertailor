@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WanderTailor — custom travel plans · 随心定制行</title>
+<meta name="description" content="Custom travel plans from a city, a must-visit anchor, a budget and your days.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>WanderTailor</h1>
+  <p class="sub">随心定制行 · Custom travel plans around your must-visit anchor</p>
+</header>
+
+<main>
+  <section class="card" aria-label="Plan inputs">
+    <div class="tiers" role="tablist" aria-label="Service tiers">
+      <button type="button" data-tier="sketch" class="tier active">Sketch<span>Free · estimates</span></button>
+      <button type="button" data-tier="verified" class="tier">Verified<span>Source-linked + weather + .ics</span></button>
+      <button type="button" data-tier="concierge" class="tier">Concierge<span>Multi-anchor + dining</span></button>
+    </div>
+    <form id="plan-form">
+      <label>City <input name="city" value="Tokyo" required maxlength="60"></label>
+      <label>Must-visit anchor(s) <input name="anchors" value="Tokyo Tower" required maxlength="160"
+        placeholder="Tokyo Tower (Concierge: comma-separated)"></label>
+      <div class="row">
+        <label>Budget (USD) <input name="budget" type="number" value="1000" min="50" max="100000" required></label>
+        <label>Days <input name="days" type="number" value="3" min="1" max="14" required></label>
+      </div>
+      <div class="row">
+        <label>Start date <input name="startDate" type="date"></label>
+        <label>Pace
+          <select name="pace">
+            <option value="relaxed" selected>Relaxed</option>
+            <option value="balanced">Balanced</option>
+            <option value="packed">Packed</option>
+          </select>
+        </label>
+      </div>
+      <label>Preferences <input name="preferences" value="food lover" maxlength="120"></label>
+      <label>Constraints <input name="constraints" maxlength="160" placeholder="e.g. no early mornings, step-free"></label>
+      <button type="submit" class="primary">Generate itinerary</button>
+    </form>
+    <p class="hint">Demo preset loaded: Tokyo · Tokyo Tower · USD 1000 · 3 days · food lover · relaxed.</p>
+  </section>
+
+  <section id="result" aria-live="polite"></section>
+
+  <section class="card pricing">
+    <h2>Why three tiers?</h2>
+    <ul>
+      <li><strong>Sketch (Free)</strong> — instant plan from cached data. Every price/hour is an <em>estimate, not verified</em>.</li>
+      <li><strong>Verified</strong> — each stop links its official source (source-linked, not live-verified in v0.1; plan shows its generated time), live weather via Open-Meteo,
+        budget breakdown, rain backup per day, calendar (.ics) download. Real live checking is the costly part, hence paid in the product model.</li>
+      <li><strong>Concierge</strong> — everything in Verified, plus multiple anchors, restaurant picks (curated for Tokyo; generic guidance elsewhere),
+        and booking/map links per stop.</li>
+    </ul>
+  </section>
+</main>
+
+<footer><p>WanderTailor v0.1 · Estimates are labeled; verify hours/prices at the source before booking.</p></footer>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

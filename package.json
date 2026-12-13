@@ -1,0 +1,1 @@
+{"description":"WanderTailor — custom travel plans from a city, a must-visit anchor, a budget and your days.","engines":{"node":">=18"},"name":"wandertailor","private":true,"scripts":{"start":"node server.js","test":"node --test \"test/*.test.js\""},"version":"0.1.0"}
