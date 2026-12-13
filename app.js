@@ -61,6 +61,15 @@
     let html = '<section class="card"><h2>' + esc(plan.input.city) + ' · ' + plan.input.days +
       ' day(s) · ' + esc(plan.input.tier) + '</h2>';
     html += '<p class="disclaimer">' + esc(plan.disclaimer) + '</p>';
+    if (plan.notice) html += '<p class="rain">' + esc(plan.notice) + '</p>';
+    if (plan.guideLinks && plan.guideLinks.length) {
+      html += '<div class="weather"><strong>攻略来源 · Real travel guides</strong><br>' +
+        plan.guideLinks.map(g => {
+          const u = C.safeUrl(g.url);
+          return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(g.name) + '</a>' : '';
+        }).filter(Boolean).join(' · ') +
+        '<br><span class="src">真实游记在社交平台，点开看最新攻略；本站行程只用精选真实景点+官方来源。</span></div>';
+    }
     if (plan.input.constraints) html += '<p>Constraints noted: ' + esc(plan.input.constraints) + '</p>';
 
     if (plan.input.tier !== 'sketch') {
@@ -91,11 +100,14 @@
     }
 
     plan.days.forEach(d => {
-      html += '<h3>Day ' + d.day + (d.date ? ' · ' + esc(d.date) : '') + '</h3><ol class="stops">';
+      html += '<h3>Day ' + d.day + (d.date ? ' · ' + esc(d.date) : '') +
+        (d.zone ? ' · ' + esc(d.zone) : '') + '</h3>';
+      if (!d.stops.length) html += '<p class="disclaimer">该城市精选数据建设中，这天先看上方攻略来源，不编造景点。</p>';
+      html += '<ol class="stops">';
       d.stops.forEach(s => {
         html += '<li><span class="time">' + esc(s.time) + '</span> <strong>' + esc(s.name) + '</strong> ' +
           '<span class="area">' + esc(s.area) + '</span><br>' +
-          'Hours ' + esc(s.hours) + ' · ' + money(s.cost) +
+          'Hours ' + esc(s.hours) + ' · ' + (s.cost == null ? 'cost unknown' : money(s.cost)) +
           (s.estimate ? ' <span class="est">estimate, not verified</span>' : '');
         const src = s.source && C.safeUrl(s.source.url);
         if (src) html += '<br><a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">' +

@@ -87,11 +87,16 @@ test('input clamping: days/budget bounded, defaults sane', () => {
   assert.equal(n.tier, 'sketch');
 });
 
-test('generic city: plan still generated, estimates labeled', () => {
-  const plan = C.generateItinerary({ city: 'Kyoto', anchors: 'Fushimi Inari', budget: 800, days: 2, tier: 'verified' });
-  assert.equal(plan.days.length, 2);
-  assert.equal(plan.days[0].stops[0].name, 'Fushimi Inari');
-  plan.days.flatMap(d => d.stops).forEach(s => assert.equal(s.estimate, true));
+test('unknown city: anchor only, no invented sights, guide links present', () => {
+  const plan = C.generateItinerary({ city: 'Kyoto', anchors: 'Fushimi Inari', budget: 800, days: 3, tier: 'verified' });
+  assert.equal(plan.dataStatus, 'building');
+  assert.match(plan.notice, /建设中/);
+  assert.deepEqual(plan.days.flatMap(d => d.stops.map(s => s.name)), ['Fushimi Inari']);
+  assert.equal(plan.days[0].stops[0].cost, null);
+  assert.equal(plan.guideLinks.length, 3);
+  plan.guideLinks.forEach(g => assert.ok(C.safeUrl(g.url)));
+  assert.ok(plan.guideLinks[0].url.startsWith('https://www.xiaohongshu.com/search_result?keyword='));
+  assert.ok(decodeURIComponent(plan.guideLinks[0].url).includes('Kyoto旅游攻略'));
 });
 
 
@@ -119,12 +124,12 @@ test('invalid dates rejected, real dates kept', () => {
   assert.equal(plan.days[0].date, null);
 });
 
-test('long Tokyo trip: no empty days after curated pool exhausted', () => {
+test('long Tokyo trip: curated stops only, no filler when data runs out', () => {
   const plan = C.generateItinerary({ ...DEMO, days: 14, tier: 'verified' });
-  plan.days.forEach(d => assert.equal(d.stops.length, 3));
-  const filler = plan.days.flatMap(d => d.stops).filter(s => s.template);
-  assert.ok(filler.length > 0);
-  filler.forEach(s => { assert.equal(s.cost, 0); assert.equal(s.estimate, true); assert.equal(s.source, null); });
+  const all = plan.days.flatMap(d => d.stops);
+  assert.ok(all.length <= C.TOKYO.length);
+  assert.ok(!all.some(s => s.template || s.name.startsWith('Free exploration')));
+  assert.ok(plan.days.some(d => d.stops.length === 0));
 });
 
 test('anchors: all scheduled across days, pace respected', () => {
@@ -143,12 +148,67 @@ test('anchors: all scheduled across days, pace respected', () => {
   }
 });
 
-test('concierge restaurants: Tokyo curated, other cities generic guidance only', () => {
+test('concierge restaurants: curated cities only, unknown city none', () => {
   const kyoto = C.generateItinerary({ city: 'Kyoto', anchors: 'Fushimi Inari', days: 2, tier: 'concierge' });
   assert.deepEqual(kyoto.restaurants, []);
-  assert.match(kyoto.restaurantNote, /Generic dining guidance for Kyoto/);
-  assert.match(kyoto.restaurantNote, /not.*verified|no restaurant has been matched/);
+  assert.equal(kyoto.restaurantNote, null);
   const tokyo = C.generateItinerary({ ...DEMO, tier: 'concierge' });
   assert.ok(tokyo.restaurants.length >= 1);
-  assert.equal(tokyo.restaurantNote, null);
+  const nyc = C.generateItinerary({ city: '纽约', anchors: '自由女神像', days: 3, tier: 'concierge' });
+  assert.ok(nyc.restaurants.length >= 1);
+});
+
+test('nyc aliases: 美国/纽约/New York/NYC hit curated NYC data, anchor alias matched', () => {
+  for (const city of ['美国', '纽约', 'New York', 'NYC']) {
+    assert.equal(C.resolveCity(city), 'nyc');
+    const plan = C.generateItinerary({ city, anchors: '自由女神像', budget: 1000, days: 3, pace: 'balanced', tier: 'verified' });
+    assert.equal(plan.days[1].stops[0].name, 'Statue of Liberty', city);
+    assert.ok(plan.days[1].stops[0].source, city + ' anchor source');
+    const names = plan.days.flatMap(d => d.stops.map(s => s.name));
+    assert.ok(names.includes('Central Park'), city);
+    assert.ok(!names.some(n => n.includes('old town walk')), city + ' generic template leaked');
+  }
+  assert.equal(C.resolveCity('东京'), 'tokyo');
+  const tokyo = C.generateItinerary({ city: '东京', anchors: '东京电视台', days: 3, tier: 'sketch' });
+  assert.equal(tokyo.days[0].stops[0].name, 'Tokyo Tower');
+});
+
+test('scheduling: sunset evening, market morning, museum daytime', () => {
+  const nyc = C.generateItinerary({ city: '美国', anchors: '自由女神像', days: 3, pace: 'balanced', tier: 'sketch', budget: 1000 });
+  const all = nyc.days.flatMap(d => d.stops);
+  assert.ok(all.find(s => s.name === 'Top of the Rock').time >= '16:00');
+  assert.ok(all.find(s => s.name === 'Brooklyn Bridge').time >= '16:00');
+  assert.ok(all.find(s => s.name === 'Statue of Liberty').time <= '09:00');
+  all.filter(s => /Museum/.test(s.name)).forEach(s =>
+    assert.ok(s.time >= '09:00' && s.time <= '15:00', s.name + ' at ' + s.time));
+  const tokyo = C.generateItinerary({ ...DEMO, days: 5, pace: 'balanced', tier: 'sketch' });
+  tokyo.days.flatMap(d => d.stops).filter(s => /Market/.test(s.name)).forEach(s =>
+    assert.ok(s.time <= '12:00', s.name + ' at ' + s.time));
+});
+
+test('nyc partition: midtown / harbor / central park routes', () => {
+  const plan = C.generateItinerary({ city: '美国', anchors: '自由女神像', days: 3, pace: 'packed', tier: 'sketch', budget: 1000 });
+  assert.match(plan.days[0].zone, /Midtown/);
+  assert.deepEqual(plan.days[0].stops.map(s => s.name),
+    ['Times Square', 'Fifth Avenue', 'Rockefeller Center', 'Grand Central Terminal', 'Top of the Rock']);
+  assert.match(plan.days[1].zone, /Harbor/);
+  assert.deepEqual(plan.days[1].stops.map(s => s.name),
+    ['Statue of Liberty', 'Ellis Island', '9/11 Memorial & Museum', 'Wall Street', 'Brooklyn Bridge']);
+  assert.match(plan.days[2].zone, /Central Park/);
+  assert.ok(plan.days[2].stops.map(s => s.name).includes('Central Park'));
+  assert.ok(plan.days[2].stops.map(s => s.name).includes('The Metropolitan Museum of Art'));
+  assert.ok(plan.guideLinks.some(g => g.url.includes('xiaohongshu.com')));
+  assert.ok(plan.guideLinks.some(g => g.url.includes('mafengwo.cn')));
+  assert.ok(plan.guideLinks.some(g => g.url.includes('ctrip.com')));
+});
+
+test('no templates anywhere: known and unknown cities', () => {
+  for (const city of ['美国', 'Kyoto', 'Tokyo']) {
+    const plan = C.generateItinerary({ city, anchors: city === '美国' ? '自由女神像' : 'Main sight',
+      budget: 1000, days: 3, pace: 'balanced', tier: 'sketch' });
+    const all = plan.days.flatMap(d => d.stops);
+    assert.ok(!all.some(s => s.template), city);
+    assert.ok(!all.some(s => s.name.startsWith('Free exploration')), city);
+    assert.ok(!all.some(s => /old town walk|main market|viewpoint at sunset/.test(s.name)), city);
+  }
 });

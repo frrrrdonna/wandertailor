@@ -19,7 +19,7 @@ input,select{padding:10px;border:1px solid var(--line);border-radius:8px;font:in
 .stops li{margin-bottom:12px}
 .time{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
 .area{color:var(--muted)}
-.est{background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;font-size:.78rem}
+.est{background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;font-size:.78rem;white-space:nowrap;display:inline-block;line-height:1.4;vertical-align:baseline}
 .rain{background:#eff6ff;border-radius:8px;padding:8px 10px}
 .weather{background:#f0fdfa;border-radius:8px;padding:10px 12px;margin:10px 0}
 table{width:100%;border-collapse:collapse}

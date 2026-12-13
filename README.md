@@ -3,7 +3,7 @@
 Custom travel plans from a **city**, a **must-visit anchor**, a **budget (USD)** and your **days** —
 plus preferences, pace and constraints. Anchor-first: the route is built around the place you must see.
 
-v0.1 — self-built edition. Pure static + vanilla JS, zero dependencies, sized for a 512MB VPS.
+v0.2 — self-built edition. Pure static + vanilla JS, zero dependencies, sized for a 512MB VPS.
 No credentials anywhere in this repo.
 
 ## Run locally
@@ -24,12 +24,12 @@ node --test "test/*.test.js"       # itinerary, budget, .ics, XSS escaping, tier
 
 | Tier | What you get | Verification |
 |---|---|---|
-| **Sketch** (Free) | Instant day-by-day plan from cached/template data, 1 anchor | Every price/hour labeled **estimate, not verified** |
-| **Verified** | Official source link per stop + generated time, live weather (Open-Meteo), budget breakdown vs your budget, rain backup per day, calendar `.ics` download | Source-linked, **not live-verified** in v0.1; hours/prices remain estimates |
+| **Sketch** (Free) | Instant day-by-day plan from curated real sights (Tokyo/New York), 1 anchor | Every price/hour labeled **estimate, not verified** |
+| **Verified** | Official source link per stop + generated time, live weather (Open-Meteo), budget breakdown vs your budget, rain backup per day, calendar `.ics` download | Source-linked, **not live-verified** in v0.2; hours/prices remain estimates |
 | **Concierge** | Everything in Verified + multiple anchors, restaurant picks, map/booking search links per stop | Same as Verified |
 
 Why Verified costs money in the product model: real live checking (fetching sources, weather, route feasibility)
-is the expensive part; Sketch runs on cached data at near-zero cost. v0.1 links sources without live-fetching them and labels this honestly.
+is the expensive part; Sketch runs on cached data at near-zero cost. v0.2 links sources without live-fetching them and labels this honestly.
 
 Demo preset: Tokyo · Tokyo Tower · USD 1000 · 3 days · food lover · relaxed pace.
 
@@ -50,9 +50,9 @@ Weather is fetched client-side from the Open-Meteo public API (no key); failure 
 - External links are allow-listed to `https:` only.
 - Unverified hours/prices are always labeled estimates — never presented as facts. Source-linked stops show the plan's generated time, not a fake check time.
 
-## Known limitations (v0.1)
+## Known limitations (v0.2)
 
-- Curated data covers Tokyo; other cities get a template plan with estimates labeled.
+- Curated data covers Tokyo and New York (aliases: 美国/纽约/NYC, 东京); other cities show only your anchor plus social-guide search links （小红书/马蜂窝/携程） until curated data is built.
 - No real booking/payment, no accounts, no saved trips yet.
 - Route feasibility is pace-based (stops/day), not live transit routing yet.
 - Verified tier does not yet live-fetch source pages; that is the planned Luxor Sandbox step.
